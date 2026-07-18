@@ -29,7 +29,7 @@ The "Optimize for" setting has two modes:
 
 One action on screen at a time: collect the mixing vessel, pull the levers (each lever is outlined in its paste colour with a count of pulls remaining), insert the potion into the right station, wait at the station, then deposit at the conveyor.
 
-![Lever guidance with a remaining pull count and the vessel highlight](assets/lab-guidance.png)
+![Two levers outlined in their paste colours with remaining pull counts, and the vessel highlight](assets/lab-guidance.png)
 
 The agitator and alembic flash green during their speed-boost click windows.
 
