@@ -17,6 +17,7 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Player;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.DecorativeObjectDespawned;
 import net.runelite.api.events.DecorativeObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
@@ -639,7 +640,7 @@ public class MixologyPlugin extends Plugin
 
 	private void triggerScreenFlash(String text, Color color)
 	{
-		if (!config.flashScreenDigweed())
+		if (!config.flashScreenDigweed() || !state.isInLab())
 		{
 			return;
 		}
@@ -651,7 +652,12 @@ public class MixologyPlugin extends Plugin
 	private boolean inLab()
 	{
 		Player local = client.getLocalPlayer();
-		return local != null && local.getWorldLocation().getRegionID() == LAB_REGION;
+		if (local == null)
+		{
+			return false;
+		}
+		WorldPoint location = local.getWorldLocation();
+		return location.getPlane() == 0 && location.getRegionID() == LAB_REGION;
 	}
 
 	private void recompute(int[] signals)

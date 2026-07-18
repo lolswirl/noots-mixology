@@ -40,7 +40,7 @@ public class MixologyScreenFlashOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		long now = System.currentTimeMillis();
-		if (now >= state.getScreenFlashUntilMs())
+		if (!state.isInLab() || now >= state.getScreenFlashUntilMs())
 		{
 			return null;
 		}

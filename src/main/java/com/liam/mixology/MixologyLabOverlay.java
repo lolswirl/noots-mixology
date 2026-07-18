@@ -53,6 +53,11 @@ public class MixologyLabOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		if (!state.isInLab())
+		{
+			return null;
+		}
+
 		// pickable digweed despawns in ~20s, so it draws alongside
 		// whatever else is on screen, never queued behind it
 		if (config.highlightDigweedSpawn())
