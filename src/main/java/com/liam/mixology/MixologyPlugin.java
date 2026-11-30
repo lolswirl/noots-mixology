@@ -162,6 +162,18 @@ public class MixologyPlugin extends Plugin
 		return 0;
 	}
 
+	private static boolean isBusy(List<int[]> stationContents, int station)
+	{
+		for (int[] entry : stationContents)
+		{
+			if (entry[0] == station)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static final class Step
 	{
 		MixologyState.LabAction action = MixologyState.LabAction.NONE;
@@ -220,9 +232,10 @@ public class MixologyPlugin extends Plugin
 			{
 				// THIS order's station, so a second identical potion is
 				// guided to the second order's (possibly different) station
-				if (step.stationTarget == 0)
+				int station = MixologyObjects.stationForModifier(order.getModifier());
+				if (step.stationTarget == 0 && !isBusy(stationContentsIn, station))
 				{
-					step.stationTarget = MixologyObjects.stationForModifier(order.getModifier());
+					step.stationTarget = station;
 					stationPotion = p;
 				}
 				continue;
