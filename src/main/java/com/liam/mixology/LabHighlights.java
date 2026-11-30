@@ -90,13 +90,15 @@ public class LabHighlights
 			case USE_STATION:
 				if (config.guideStations())
 				{
-					add(highlights, state.getActionStationId(), STATION, 3, "Insert");
+					int uses = state.getActionStationUses();
+					add(highlights, state.getActionStationId(), STATION, 3, "Insert" + (uses > 1 ? " ×" + uses : ""));
 				}
 				break;
 			case ATTEND_STATION:
 				if (config.guideStations())
 				{
-					add(highlights, state.getActionStationId(), STATION, 2, null);
+					int uses = state.getActionStationUses();
+					add(highlights, state.getActionStationId(), STATION, 2, uses > 1 ? "×" + uses : null);
 				}
 				break;
 			case DEPOSIT:

@@ -178,6 +178,8 @@ public class MixologyPlugin extends Plugin
 	{
 		MixologyState.LabAction action = MixologyState.LabAction.NONE;
 		int station;
+		// includes this step's potion
+		int stationUses;
 		int stationTarget;
 		MixPotion mixTarget;
 		MixPotion potion;
@@ -199,6 +201,7 @@ public class MixologyPlugin extends Plugin
 		MixPotion vesselCollect = null;
 		int makeCount = 0;
 		int finishedCovered = 0;
+		List<Integer> unfinishedStations = new ArrayList<>();
 		for (MixologyState.Order order : state.getOrders())
 		{
 			if (!order.isMake())
@@ -212,6 +215,7 @@ public class MixologyPlugin extends Plugin
 				finishedCovered++;
 				continue;
 			}
+			unfinishedStations.add(MixologyObjects.stationForModifier(order.getModifier()));
 			int stationId = takeStation(stationContents, p);
 			if (stationId != 0)
 			{
@@ -272,6 +276,13 @@ public class MixologyPlugin extends Plugin
 		else if (makeCount > 0 && finishedCovered == makeCount)
 		{
 			step.action = MixologyState.LabAction.DEPOSIT;
+		}
+		for (int station : unfinishedStations)
+		{
+			if (station == step.station && station != 0)
+			{
+				step.stationUses++;
+			}
 		}
 		return step;
 	}
@@ -603,6 +614,7 @@ public class MixologyPlugin extends Plugin
 		state.setStationTargetId(mixTarget == null ? step.stationTarget : 0);
 		state.setLabAction(step.action);
 		state.setActionStationId(step.station);
+		state.setActionStationUses(step.stationUses);
 
 		Step next = nextStep(step, finished, unfinished, stationContents, vessel);
 		state.setNextLabAction(next.action);

@@ -78,6 +78,9 @@ public class MixologyState
 	 */
 	private int actionStationId;
 
+	// includes the current order
+	private int actionStationUses;
+
 	private LabAction nextLabAction = LabAction.NONE;
 
 	private int nextActionStationId;
