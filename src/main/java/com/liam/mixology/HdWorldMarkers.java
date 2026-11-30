@@ -115,7 +115,7 @@ public class HdWorldMarkers
 		{
 			Map<String, Object> outline = new HashMap<>();
 			outline.put("object", highlight.getObject());
-			outline.put("style", "hull");
+			outline.put("style", "outline");
 			outline.put("color", highlight.getColor());
 			outline.put("fill", new Color(0, 0, 0, 0));
 			outline.put("width", 2);
