@@ -14,6 +14,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ObjectComposition;
@@ -132,6 +133,10 @@ public class MixologyPlugin extends Plugin
 	private boolean digweedArmed;
 	// collected potion, ignored until the vessel varbit clears
 	private int collectedVessel;
+	// last potion per station, and whether it was the wrong station
+	private final int[] stationPotions = new int[3];
+	private final boolean[] stationWrong = new boolean[3];
+	private final java.util.Map<MixPotion, Integer> wrongFinished = new java.util.HashMap<>();
 
 	private static boolean take(java.util.Map<MixPotion, Integer> counts, MixPotion p)
 	{
@@ -160,6 +165,39 @@ public class MixologyPlugin extends Plugin
 			}
 		}
 		return 0;
+	}
+
+	private void trackProcessing(int slot, int station, int value)
+	{
+		int last = stationPotions[slot];
+		stationPotions[slot] = value;
+		if (last == 0 && value != 0)
+		{
+			MixPotion p = MixPotion.fromVarbit(value);
+			stationWrong[slot] = p != null && !isOrdered(p, station);
+		}
+		else if (last != 0 && value == 0 && stationWrong[slot])
+		{
+			stationWrong[slot] = false;
+			MixPotion p = MixPotion.fromVarbit(last);
+			if (p != null)
+			{
+				wrongFinished.merge(p, 1, Integer::sum);
+				log.debug("{} was processed in the wrong station", p);
+			}
+		}
+	}
+
+	private boolean isOrdered(MixPotion potion, int station)
+	{
+		for (MixologyState.Order order : state.getOrders())
+		{
+			if (order.getPotion() == potion && MixologyObjects.stationForModifier(order.getModifier()) == station)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isBusy(List<int[]> stationContents, int station)
@@ -395,6 +433,11 @@ public class MixologyPlugin extends Plugin
 		int vesselValue = client.getVarbitValue(VarbitID.MM_LAB_VESSEL_READY);
 		MixPotion vessel = MixPotion.fromVarbit(vesselValue);
 		int vesselHeld = vessel == null ? 0 : Collections.frequency(inventoryItems, vessel.getUnfinishedItemId());
+		java.util.Map<MixPotion, Integer> wrongHeld = new java.util.HashMap<>();
+		for (MixPotion p : wrongFinished.keySet())
+		{
+			wrongHeld.put(p, Collections.frequency(inventoryItems, p.getFinishedItemId()));
+		}
 		inventoryItems.clear();
 		ItemContainer container = event.getItemContainer();
 		if (container != null)
@@ -419,6 +462,16 @@ public class MixologyPlugin extends Plugin
 		{
 			collectedVessel = vesselValue;
 		}
+		// the finished potion can arrive after its station empties
+		for (java.util.Map.Entry<MixPotion, Integer> held : wrongHeld.entrySet())
+		{
+			int now = Collections.frequency(inventoryItems, held.getKey().getFinishedItemId());
+			if (now < held.getValue())
+			{
+				wrongFinished.computeIfPresent(held.getKey(), (p, wrong) -> Math.min(wrong, now));
+			}
+		}
+		wrongFinished.values().removeIf(wrong -> wrong == 0);
 		// react instantly (collect -> next lever guidance, no tick lag)
 		computeGuidance();
 	}
@@ -598,13 +651,23 @@ public class MixologyPlugin extends Plugin
 			{VarbitID.MM_LAB_RETORT_POTION, MixologyObjects.STATION_RETORT},
 			{VarbitID.MM_LAB_ALEMBIC_POTION, MixologyObjects.STATION_ALEMBIC},
 		};
-		for (int[] sv : stationVarbits)
+		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
+		for (int i = 0; i < stationVarbits.length; i++)
 		{
-			MixPotion p = MixPotion.fromVarbit(client.getVarbitValue(sv[0]));
+			int value = client.getVarbitValue(stationVarbits[i][0]);
+			if (loggedIn)
+			{
+				trackProcessing(i, stationVarbits[i][1], value);
+			}
+			MixPotion p = MixPotion.fromVarbit(value);
 			if (p != null)
 			{
-				stationContents.add(new int[]{sv[1], p.ordinal()});
+				stationContents.add(new int[]{stationVarbits[i][1], p.ordinal()});
 			}
+		}
+		for (java.util.Map.Entry<MixPotion, Integer> wrong : wrongFinished.entrySet())
+		{
+			finished.computeIfPresent(wrong.getKey(), (p, have) -> Math.max(0, have - wrong.getValue()));
 		}
 		MixPotion vessel = MixPotion.fromVarbit(vesselPotion);
 
