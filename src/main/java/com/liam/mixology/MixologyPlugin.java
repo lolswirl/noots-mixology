@@ -683,11 +683,12 @@ public class MixologyPlugin extends Plugin
 		// an order also tells us WHICH station is working for it
 		List<int[]> stationContents = new ArrayList<>();
 		int[][] stationVarbits = {
-			{VarbitID.MM_LAB_AGITATOR_POTION, MixologyObjects.STATION_AGITATOR},
-			{VarbitID.MM_LAB_RETORT_POTION, MixologyObjects.STATION_RETORT},
-			{VarbitID.MM_LAB_ALEMBIC_POTION, MixologyObjects.STATION_ALEMBIC},
+			{VarbitID.MM_LAB_AGITATOR_POTION, MixologyObjects.STATION_AGITATOR, VarbitID.MM_AGITATOR_PROGRESS},
+			{VarbitID.MM_LAB_RETORT_POTION, MixologyObjects.STATION_RETORT, VarbitID.MM_RETORT_PROGRESS},
+			{VarbitID.MM_LAB_ALEMBIC_POTION, MixologyObjects.STATION_ALEMBIC, VarbitID.MM_ALEMBIC_PROGRESS},
 		};
 		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
+		java.util.Map<Integer, Integer> stationProgress = new java.util.HashMap<>();
 		for (int i = 0; i < stationVarbits.length; i++)
 		{
 			int value = client.getVarbitValue(stationVarbits[i][0]);
@@ -699,8 +700,10 @@ public class MixologyPlugin extends Plugin
 			if (p != null)
 			{
 				stationContents.add(new int[]{stationVarbits[i][1], p.ordinal()});
+				stationProgress.put(stationVarbits[i][1], client.getVarbitValue(stationVarbits[i][2]));
 			}
 		}
+		state.setStationProgress(stationProgress);
 		for (java.util.Map.Entry<MixPotion, Integer> wrong : wrongFinished.entrySet())
 		{
 			finished.computeIfPresent(wrong.getKey(), (p, have) -> Math.max(0, have - wrong.getValue()));

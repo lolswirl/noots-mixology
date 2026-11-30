@@ -164,4 +164,15 @@ public interface MixologyConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "showStationTicks",
+		name = "Station ticks",
+		description = "Show ticks left on each working station",
+		position = 12
+	)
+	default boolean showStationTicks()
+	{
+		return true;
+	}
 }

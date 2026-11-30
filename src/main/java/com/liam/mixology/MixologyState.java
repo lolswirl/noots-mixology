@@ -81,6 +81,9 @@ public class MixologyState
 	// includes the current order
 	private int actionStationUses;
 
+	// by station object id, done at about 19
+	private java.util.Map<Integer, Integer> stationProgress = new java.util.HashMap<>();
+
 	private LabAction nextLabAction = LabAction.NONE;
 
 	private int nextActionStationId;

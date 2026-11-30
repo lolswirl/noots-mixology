@@ -113,13 +113,16 @@ public class HdWorldMarkers
 		List<Map<String, Object>> labels = new ArrayList<>();
 		for (LabHighlights.Highlight highlight : now)
 		{
-			Map<String, Object> outline = new HashMap<>();
-			outline.put("object", highlight.getObject());
-			outline.put("style", "outline");
-			outline.put("color", highlight.getColor());
-			outline.put("fill", new Color(0, 0, 0, 0));
-			outline.put("width", 2);
-			outlines.add(outline);
+			if (!highlight.isLabelOnly())
+			{
+				Map<String, Object> outline = new HashMap<>();
+				outline.put("object", highlight.getObject());
+				outline.put("style", "outline");
+				outline.put("color", highlight.getColor());
+				outline.put("fill", new Color(0, 0, 0, 0));
+				outline.put("width", 2);
+				outlines.add(outline);
+			}
 
 			if (highlight.getLabel() != null)
 			{

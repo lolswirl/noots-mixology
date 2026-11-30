@@ -45,7 +45,10 @@ public class MixologyLabOverlay extends Overlay
 		}
 		for (LabHighlights.Highlight highlight : highlights.get())
 		{
-			outliner.drawOutline(highlight.getObject(), highlight.getWidth(), highlight.getColor(), 2);
+			if (!highlight.isLabelOnly())
+			{
+				outliner.drawOutline(highlight.getObject(), highlight.getWidth(), highlight.getColor(), 2);
+			}
 			if (highlight.getLabel() != null)
 			{
 				drawLabel(graphics, highlight);

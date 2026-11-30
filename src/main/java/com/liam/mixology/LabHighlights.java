@@ -32,6 +32,16 @@ public class LabHighlights
 		Color color;
 		int width;
 		String label;
+
+		static Highlight label(TileObject object, Color color, String text)
+		{
+			return new Highlight(object, color, 0, text);
+		}
+
+		boolean isLabelOnly()
+		{
+			return width == 0;
+		}
 	}
 
 	private final MixologyState state;
@@ -111,7 +121,35 @@ public class LabHighlights
 		{
 			addNextStep(highlights);
 		}
+		if (config.guideStations() && config.showStationTicks())
+		{
+			addTicks(highlights);
+		}
 		return highlights;
+	}
+
+	// assumes no speed-up clicks
+	private void addTicks(List<Highlight> highlights)
+	{
+		for (java.util.Map.Entry<Integer, Integer> busy : state.getStationProgress().entrySet())
+		{
+			TileObject object = objects.get(busy.getKey());
+			if (object == null)
+			{
+				continue;
+			}
+			int ticks = Math.max(1, 19 - busy.getValue());
+			String text = String.valueOf(ticks);
+			int index = indexOf(highlights, object);
+			if (index < 0)
+			{
+				highlights.add(Highlight.label(object, NEXT, text));
+				continue;
+			}
+			Highlight highlight = highlights.get(index);
+			String label = highlight.getLabel() == null ? text : text + " (" + highlight.getLabel() + ")";
+			highlights.set(index, new Highlight(object, highlight.getColor(), highlight.getWidth(), label));
+		}
 	}
 
 	private static int indexOf(List<Highlight> highlights, TileObject object)
