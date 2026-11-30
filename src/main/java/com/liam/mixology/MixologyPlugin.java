@@ -137,6 +137,8 @@ public class MixologyPlugin extends Plugin
 	private final int[] stationPotions = new int[3];
 	private final boolean[] stationWrong = new boolean[3];
 	private final java.util.Map<MixPotion, Integer> wrongFinished = new java.util.HashMap<>();
+	private int nearestBusyStation;
+	private boolean atBusyStation;
 
 	private static boolean take(java.util.Map<MixPotion, Integer> counts, MixPotion p)
 	{
@@ -200,6 +202,34 @@ public class MixologyPlugin extends Plugin
 		return false;
 	}
 
+	private void findNearestBusyStation(List<int[]> stationContents)
+	{
+		nearestBusyStation = 0;
+		atBusyStation = false;
+		Player player = client.getLocalPlayer();
+		if (player == null)
+		{
+			return;
+		}
+		WorldPoint at = player.getWorldLocation();
+		int nearestDistance = Integer.MAX_VALUE;
+		for (int[] entry : stationContents)
+		{
+			net.runelite.api.TileObject station = labObjects.get(entry[0]);
+			if (station == null)
+			{
+				continue;
+			}
+			int distance = station.getWorldLocation().distanceTo(at);
+			if (distance < nearestDistance)
+			{
+				nearestBusyStation = entry[0];
+				nearestDistance = distance;
+			}
+		}
+		atBusyStation = nearestDistance <= 2;
+	}
+
 	private static boolean isBusy(List<int[]> stationContents, int station)
 	{
 		for (int[] entry : stationContents)
@@ -257,7 +287,7 @@ public class MixologyPlugin extends Plugin
 			int stationId = takeStation(stationContents, p);
 			if (stationId != 0)
 			{
-				if (inProgressStation == 0)
+				if (inProgressStation == 0 || stationId == nearestBusyStation)
 				{
 					inProgressStation = stationId;
 					inProgressPotion = p;
@@ -289,7 +319,13 @@ public class MixologyPlugin extends Plugin
 		}
 
 		// single-action queue, in natural gameplay order
-		if (vesselCollect != null)
+		if (atBusyStation && inProgressStation != 0 && inProgressStation == nearestBusyStation)
+		{
+			step.action = MixologyState.LabAction.ATTEND_STATION;
+			step.station = inProgressStation;
+			step.potion = inProgressPotion;
+		}
+		else if (vesselCollect != null)
 		{
 			step.action = MixologyState.LabAction.COLLECT_VESSEL;
 			step.potion = vesselCollect;
@@ -671,6 +707,7 @@ public class MixologyPlugin extends Plugin
 		}
 		MixPotion vessel = MixPotion.fromVarbit(vesselPotion);
 
+		findNearestBusyStation(stationContents);
 		Step step = pickStep(finished, unfinished, stationContents, vessel);
 		MixPotion mixTarget = step.mixTarget;
 		state.setMixTarget(mixTarget);
