@@ -153,4 +153,15 @@ public interface MixologyConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "previewNextStep",
+		name = "Next step preview",
+		description = "Outline the next step in grey",
+		position = 11
+	)
+	default boolean previewNextStep()
+	{
+		return true;
+	}
 }

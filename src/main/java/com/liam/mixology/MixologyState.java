@@ -78,6 +78,12 @@ public class MixologyState
 	 */
 	private int actionStationId;
 
+	private LabAction nextLabAction = LabAction.NONE;
+
+	private int nextActionStationId;
+
+	private MixPotion nextMixTarget;
+
 	/**
 	 * The next potion to mix at the levers, or null when nothing to mix.
 	 */

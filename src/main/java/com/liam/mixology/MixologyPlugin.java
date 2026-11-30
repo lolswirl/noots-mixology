@@ -165,6 +165,7 @@ public class MixologyPlugin extends Plugin
 		int station;
 		int stationTarget;
 		MixPotion mixTarget;
+		MixPotion potion;
 	}
 
 	// doesn't modify the inputs
@@ -177,8 +178,10 @@ public class MixologyPlugin extends Plugin
 		Step step = new Step();
 
 		// cover MAKE orders in ranked sequence
+		MixPotion stationPotion = null;
 		int inProgressStation = 0;
-		boolean vesselCollect = false;
+		MixPotion inProgressPotion = null;
+		MixPotion vesselCollect = null;
 		int makeCount = 0;
 		int finishedCovered = 0;
 		for (MixologyState.Order order : state.getOrders())
@@ -200,13 +203,14 @@ public class MixologyPlugin extends Plugin
 				if (inProgressStation == 0)
 				{
 					inProgressStation = stationId;
+					inProgressPotion = p;
 				}
 				continue;
 			}
 			if (vessel == p)
 			{
 				vessel = null;
-				vesselCollect = true;
+				vesselCollect = p;
 				continue;
 			}
 			if (take(unfinished, p))
@@ -216,6 +220,7 @@ public class MixologyPlugin extends Plugin
 				if (step.stationTarget == 0)
 				{
 					step.stationTarget = MixologyObjects.stationForModifier(order.getModifier());
+					stationPotion = p;
 				}
 				continue;
 			}
@@ -226,29 +231,63 @@ public class MixologyPlugin extends Plugin
 		}
 
 		// single-action queue, in natural gameplay order
-		if (vesselCollect)
+		if (vesselCollect != null)
 		{
 			step.action = MixologyState.LabAction.COLLECT_VESSEL;
+			step.potion = vesselCollect;
 		}
 		else if (step.mixTarget != null)
 		{
 			step.action = MixologyState.LabAction.MIX;
+			step.potion = step.mixTarget;
 		}
 		else if (step.stationTarget != 0)
 		{
 			step.action = MixologyState.LabAction.USE_STATION;
 			step.station = step.stationTarget;
+			step.potion = stationPotion;
 		}
 		else if (inProgressStation != 0)
 		{
 			step.action = MixologyState.LabAction.ATTEND_STATION;
 			step.station = inProgressStation;
+			step.potion = inProgressPotion;
 		}
 		else if (makeCount > 0 && finishedCovered == makeCount)
 		{
 			step.action = MixologyState.LabAction.DEPOSIT;
 		}
 		return step;
+	}
+
+	// modifies the given tallies
+	private Step nextStep(Step step, java.util.Map<MixPotion, Integer> finished,
+		java.util.Map<MixPotion, Integer> unfinished, List<int[]> stationContents, MixPotion vessel)
+	{
+		if (step.potion == null)
+		{
+			return new Step();
+		}
+		switch (step.action)
+		{
+			case MIX:
+				vessel = step.potion;
+				break;
+			case COLLECT_VESSEL:
+				vessel = null;
+				unfinished.merge(step.potion, 1, Integer::sum);
+				break;
+			case USE_STATION:
+				take(unfinished, step.potion);
+				stationContents.add(new int[]{step.station, step.potion.ordinal()});
+				break;
+			case ATTEND_STATION:
+				takeStation(stationContents, step.potion);
+				finished.merge(step.potion, 1, Integer::sum);
+				break;
+			default:
+		}
+		return pickStep(finished, unfinished, stationContents, vessel);
 	}
 
 	@Override
@@ -533,6 +572,11 @@ public class MixologyPlugin extends Plugin
 		state.setStationTargetId(mixTarget == null ? step.stationTarget : 0);
 		state.setLabAction(step.action);
 		state.setActionStationId(step.station);
+
+		Step next = nextStep(step, finished, unfinished, stationContents, vessel);
+		state.setNextLabAction(next.action);
+		state.setNextActionStationId(next.station);
+		state.setNextMixTarget(next.mixTarget);
 
 		// remaining lever pulls = recipe minus current mixer slots
 		int[] remaining = new int[3];

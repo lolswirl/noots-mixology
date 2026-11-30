@@ -23,6 +23,7 @@ public class LabHighlights
 	private static final Color QUICK = new Color(0, 255, 60);
 	private static final Color VESSEL = new Color(255, 255, 255);
 	private static final Color DIGWEED = new Color(255, 220, 60);
+	private static final Color NEXT = new Color(150, 150, 150);
 
 	@Value
 	public static class Highlight
@@ -103,7 +104,73 @@ public class LabHighlights
 				break;
 			default:
 		}
+
+		if (config.previewNextStep())
+		{
+			addNextStep(highlights);
+		}
 		return highlights;
+	}
+
+	private static int indexOf(List<Highlight> highlights, TileObject object)
+	{
+		for (int i = 0; i < highlights.size(); i++)
+		{
+			if (highlights.get(i).getObject() == object)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private void addNextStep(List<Highlight> highlights)
+	{
+		switch (state.getNextLabAction())
+		{
+			case COLLECT_VESSEL:
+				addNext(highlights, MixologyObjects.VESSEL);
+				break;
+			case MIX:
+				MixPotion potion = state.getNextMixTarget();
+				if (config.guideLevers() && potion != null)
+				{
+					String code = potion.getCode();
+					if (code.indexOf('M') >= 0)
+					{
+						addNext(highlights, MixologyObjects.LEVER_MOX);
+					}
+					if (code.indexOf('A') >= 0)
+					{
+						addNext(highlights, MixologyObjects.LEVER_AGA);
+					}
+					if (code.indexOf('L') >= 0)
+					{
+						addNext(highlights, MixologyObjects.LEVER_LYE);
+					}
+				}
+				break;
+			case USE_STATION:
+			case ATTEND_STATION:
+				if (config.guideStations())
+				{
+					addNext(highlights, state.getNextActionStationId());
+				}
+				break;
+			case DEPOSIT:
+				addNext(highlights, MixologyObjects.CONVEYOR);
+				break;
+			default:
+		}
+	}
+
+	private void addNext(List<Highlight> highlights, int objectId)
+	{
+		TileObject object = objects.get(objectId);
+		if (object != null && indexOf(highlights, object) < 0)
+		{
+			highlights.add(new Highlight(object, NEXT, 2, null));
+		}
 	}
 
 	private void addLever(List<Highlight> highlights, int objectId, int remaining, Color color)
