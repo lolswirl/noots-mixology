@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
@@ -63,8 +62,7 @@ public class HdWorldMarkers
 		clientThread.invoke(() -> send(Collections.emptyList()));
 	}
 
-	@Subscribe
-	public void onClientTick(ClientTick event)
+	void update()
 	{
 		if (!active)
 		{

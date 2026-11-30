@@ -565,6 +565,7 @@ public class MixologyPlugin extends Plugin
 			}
 		}
 		state.setQuickActionId(flashStationId);
+		hdWorldMarkers.update();
 	}
 
 	private static int componentIndex(char c)
