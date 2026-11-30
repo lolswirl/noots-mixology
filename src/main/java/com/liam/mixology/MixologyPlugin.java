@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import javax.inject.Inject;
@@ -129,6 +130,8 @@ public class MixologyPlugin extends Plugin
 	 * inside the lab), so keep watching for its target order.
 	 */
 	private boolean digweedArmed;
+	// collected potion, ignored until the vessel varbit clears
+	private int collectedVessel;
 
 	private static boolean take(java.util.Map<MixPotion, Integer> counts, MixPotion p)
 	{
@@ -365,6 +368,9 @@ public class MixologyPlugin extends Plugin
 			return;
 		}
 		boolean hadDigweed = inventoryItems.contains(ItemID.MM_LAB_SPECIAL_HERB);
+		int vesselValue = client.getVarbitValue(VarbitID.MM_LAB_VESSEL_READY);
+		MixPotion vessel = MixPotion.fromVarbit(vesselValue);
+		int vesselHeld = vessel == null ? 0 : Collections.frequency(inventoryItems, vessel.getUnfinishedItemId());
 		inventoryItems.clear();
 		ItemContainer container = event.getItemContainer();
 		if (container != null)
@@ -384,6 +390,10 @@ public class MixologyPlugin extends Plugin
 		{
 			digweedArmed = true;
 			log.debug("digweed left inventory in the lab, arming target-order watch");
+		}
+		if (vessel != null && Collections.frequency(inventoryItems, vessel.getUnfinishedItemId()) > vesselHeld)
+		{
+			collectedVessel = vesselValue;
 		}
 		// react instantly (collect -> next lever guidance, no tick lag)
 		computeGuidance();
@@ -516,6 +526,14 @@ public class MixologyPlugin extends Plugin
 	{
 		// vessel
 		int vesselPotion = client.getVarbitValue(VarbitID.MM_LAB_VESSEL_READY);
+		if (vesselPotion != collectedVessel)
+		{
+			collectedVessel = 0;
+		}
+		else if (vesselPotion != 0)
+		{
+			vesselPotion = 0;
+		}
 		state.setVesselReady(vesselPotion != 0);
 
 		// tally what exists, by form: finished vs unfinished vs in-station
