@@ -175,4 +175,15 @@ public interface MixologyConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "remakeWrongPotions",
+		name = "Remake wrong potions",
+		description = "Guide a replacement for potions processed in the wrong station",
+		position = 13
+	)
+	default boolean remakeWrongPotions()
+	{
+		return true;
+	}
 }

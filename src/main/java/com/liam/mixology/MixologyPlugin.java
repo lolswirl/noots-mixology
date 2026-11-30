@@ -704,9 +704,12 @@ public class MixologyPlugin extends Plugin
 			}
 		}
 		state.setStationProgress(stationProgress);
-		for (java.util.Map.Entry<MixPotion, Integer> wrong : wrongFinished.entrySet())
+		if (config.remakeWrongPotions())
 		{
-			finished.computeIfPresent(wrong.getKey(), (p, have) -> Math.max(0, have - wrong.getValue()));
+			for (java.util.Map.Entry<MixPotion, Integer> wrong : wrongFinished.entrySet())
+			{
+				finished.computeIfPresent(wrong.getKey(), (p, have) -> Math.max(0, have - wrong.getValue()));
+			}
 		}
 		MixPotion vessel = MixPotion.fromVarbit(vesselPotion);
 
