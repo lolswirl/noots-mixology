@@ -159,6 +159,98 @@ public class MixologyPlugin extends Plugin
 		return 0;
 	}
 
+	private static final class Step
+	{
+		MixologyState.LabAction action = MixologyState.LabAction.NONE;
+		int station;
+		int stationTarget;
+		MixPotion mixTarget;
+	}
+
+	// doesn't modify the inputs
+	private Step pickStep(java.util.Map<MixPotion, Integer> finishedIn,
+		java.util.Map<MixPotion, Integer> unfinishedIn, List<int[]> stationContentsIn, MixPotion vessel)
+	{
+		java.util.Map<MixPotion, Integer> finished = new java.util.HashMap<>(finishedIn);
+		java.util.Map<MixPotion, Integer> unfinished = new java.util.HashMap<>(unfinishedIn);
+		List<int[]> stationContents = new ArrayList<>(stationContentsIn);
+		Step step = new Step();
+
+		// cover MAKE orders in ranked sequence
+		int inProgressStation = 0;
+		boolean vesselCollect = false;
+		int makeCount = 0;
+		int finishedCovered = 0;
+		for (MixologyState.Order order : state.getOrders())
+		{
+			if (!order.isMake())
+			{
+				continue;
+			}
+			makeCount++;
+			MixPotion p = order.getPotion();
+			if (take(finished, p))
+			{
+				finishedCovered++;
+				continue;
+			}
+			int stationId = takeStation(stationContents, p);
+			if (stationId != 0)
+			{
+				if (inProgressStation == 0)
+				{
+					inProgressStation = stationId;
+				}
+				continue;
+			}
+			if (vessel == p)
+			{
+				vessel = null;
+				vesselCollect = true;
+				continue;
+			}
+			if (take(unfinished, p))
+			{
+				// THIS order's station, so a second identical potion is
+				// guided to the second order's (possibly different) station
+				if (step.stationTarget == 0)
+				{
+					step.stationTarget = MixologyObjects.stationForModifier(order.getModifier());
+				}
+				continue;
+			}
+			if (step.mixTarget == null)
+			{
+				step.mixTarget = p;
+			}
+		}
+
+		// single-action queue, in natural gameplay order
+		if (vesselCollect)
+		{
+			step.action = MixologyState.LabAction.COLLECT_VESSEL;
+		}
+		else if (step.mixTarget != null)
+		{
+			step.action = MixologyState.LabAction.MIX;
+		}
+		else if (step.stationTarget != 0)
+		{
+			step.action = MixologyState.LabAction.USE_STATION;
+			step.station = step.stationTarget;
+		}
+		else if (inProgressStation != 0)
+		{
+			step.action = MixologyState.LabAction.ATTEND_STATION;
+			step.station = inProgressStation;
+		}
+		else if (makeCount > 0 && finishedCovered == makeCount)
+		{
+			step.action = MixologyState.LabAction.DEPOSIT;
+		}
+		return step;
+	}
+
 	@Override
 	protected void startUp() throws Exception
 	{
@@ -435,90 +527,12 @@ public class MixologyPlugin extends Plugin
 		}
 		MixPotion vessel = MixPotion.fromVarbit(vesselPotion);
 
-		// cover MAKE orders in ranked sequence
-		MixPotion mixTarget = null;
-		int stationTarget = 0;
-		int inProgressStation = 0;
-		boolean vesselCollect = false;
-		int makeCount = 0;
-		int finishedCovered = 0;
-		for (MixologyState.Order order : state.getOrders())
-		{
-			if (!order.isMake())
-			{
-				continue;
-			}
-			makeCount++;
-			MixPotion p = order.getPotion();
-			if (take(finished, p))
-			{
-				finishedCovered++;
-				continue;
-			}
-			int stationId = takeStation(stationContents, p);
-			if (stationId != 0)
-			{
-				if (inProgressStation == 0)
-				{
-					inProgressStation = stationId;
-				}
-				continue;
-			}
-			if (vessel == p)
-			{
-				vessel = null;
-				vesselCollect = true;
-				continue;
-			}
-			if (take(unfinished, p))
-			{
-				// THIS order's station, so a second identical potion is
-				// guided to the second order's (possibly different) station
-				if (stationTarget == 0)
-				{
-					stationTarget = MixologyObjects.stationForModifier(order.getModifier());
-				}
-				continue;
-			}
-			if (mixTarget == null)
-			{
-				mixTarget = p;
-			}
-		}
+		Step step = pickStep(finished, unfinished, stationContents, vessel);
+		MixPotion mixTarget = step.mixTarget;
 		state.setMixTarget(mixTarget);
-		state.setStationTargetId(mixTarget == null ? stationTarget : 0);
-
-		// single-action queue, in natural gameplay order
-		MixologyState.LabAction action;
-		int actionStation = 0;
-		if (vesselCollect)
-		{
-			action = MixologyState.LabAction.COLLECT_VESSEL;
-		}
-		else if (mixTarget != null)
-		{
-			action = MixologyState.LabAction.MIX;
-		}
-		else if (stationTarget != 0)
-		{
-			action = MixologyState.LabAction.USE_STATION;
-			actionStation = stationTarget;
-		}
-		else if (inProgressStation != 0)
-		{
-			action = MixologyState.LabAction.ATTEND_STATION;
-			actionStation = inProgressStation;
-		}
-		else if (makeCount > 0 && finishedCovered == makeCount)
-		{
-			action = MixologyState.LabAction.DEPOSIT;
-		}
-		else
-		{
-			action = MixologyState.LabAction.NONE;
-		}
-		state.setLabAction(action);
-		state.setActionStationId(actionStation);
+		state.setStationTargetId(mixTarget == null ? step.stationTarget : 0);
+		state.setLabAction(step.action);
+		state.setActionStationId(step.station);
 
 		// remaining lever pulls = recipe minus current mixer slots
 		int[] remaining = new int[3];
